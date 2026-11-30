@@ -1,0 +1,21 @@
+# .gitignore (Node / Next.js)
+node_modules/
+.next/
+out/
+build/
+.env
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# Local QA credentials and generated debug artifacts
+qa-onboarding*.mjs
+.qa-*.png
+dev-log.txt
+latest.json
+tsc-errors.txt
+tsc-out.txt
+tsc-output.txt
+supabase/.temp/

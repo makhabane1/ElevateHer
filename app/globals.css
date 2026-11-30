@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --font-display: "Plus Jakarta Sans", "Avenir Next", Avenir, sans-serif;
+  --font-body: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+body {
+  @apply bg-warm text-body antialiased;
+}
+
+h1, h2, h3, h4, h5 {
+  @apply font-display text-plum;
+}
+
+*:focus-visible {
+  outline: 2px solid #7047EB;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.component-layer .card {
+  @apply bg-white rounded-2xl border border-line shadow-card;
+}
+
+.component-layer .input {
+  @apply w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-plum placeholder:text-body/50 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20;
+}
+
+.component-layer .label {
+  @apply block text-sm font-medium text-plum mb-1.5;
+}
+
+.component-layer .error-text {
+  @apply text-xs text-rose-500 mt-1;
+}
+
+/* ---------- Site header micro-interactions ---------- */
+
+/* CTA hover glow */
+.cta-glow {
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.28);
+}
+.cta-glow:hover {
+  box-shadow: 0 6px 22px rgba(236, 72, 153, 0.45);
+  filter: brightness(1.03);
+}
+
+/* Explore dropdown fade + slide */
+.dd-panel {
+  transition: opacity 200ms ease, transform 200ms ease;
+  transform-origin: top center;
+}
+.dd-open {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  animation: dd-in 200ms ease-out both;
+}
+.dd-closed {
+  opacity: 0;
+  transform: translate(-50%, -6px) scale(0.98);
+}
+@keyframes dd-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* prevent drawer transition flash on hydration */
+.no-transition {
+  transition: none !important;
+}
