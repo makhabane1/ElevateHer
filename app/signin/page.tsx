@@ -31,7 +31,11 @@ export default async function SignInPage({
               error={
                 qpError === "not-configured"
                   ? "Supabase is not configured yet. Copy .env.example to .env.local, add your Supabase credentials, and restart the dev server."
-                  : undefined
+                  : qpError === "profile"
+                    ? "Your account is signed in, but its profile is missing. Please contact support to restore your account profile."
+                    : qpError === "invalid"
+                      ? "We couldn’t sign you in. Check your email and password, then try again."
+                      : undefined
               }
             />
             <div>

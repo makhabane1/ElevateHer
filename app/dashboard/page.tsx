@@ -1,15 +1,8 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { AppLayout } from "@/components/app-layout";
 import { requireRole, createSupabaseServerClient } from "@/lib/supabase-server";
-import {
-  Card,
-  StatCard,
-  Badge,
-  ProgressBar,
-  EmptyState,
-  SectionHeading,
-} from "@/components/ui";
-import { Button } from "@/components/button";
+import { Badge, ProgressBar, EmptyState } from "@/components/ui";
 import {
   BookOpen,
   Compass,
@@ -19,6 +12,12 @@ import {
   Award,
   CalendarDays,
   TrendingUp,
+  Sparkles,
+  ArrowUpRight,
+  Play,
+  CheckCircle2,
+  Clock3,
+  FolderKanban,
 } from "lucide-react";
 import { format, eachDayOfInterval, subDays } from "date-fns";
 
@@ -26,6 +25,7 @@ export const metadata = { title: "Dashboard — ElevateHer" };
 
 export default async function DashboardPage() {
   const profile = await requireRole(["learner", "mentor", "admin"]);
+  if (profile.role === "mentor") redirect("/mentorship");
   const supabase = await createSupabaseServerClient();
   const uid = profile.id;
 
@@ -38,6 +38,8 @@ export default async function DashboardPage() {
     certsRes,
     achievementsRes,
     savedRes,
+    portfolioRes,
+    applicationsRes,
   ] = await Promise.all([
     supabase
       .from("learner_preferences")
@@ -80,6 +82,14 @@ export default async function DashboardPage() {
       .select("id, opportunity:opportunities(title, organisation)")
       .eq("user_id", uid)
       .limit(3),
+    supabase
+      .from("portfolio_projects")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", uid),
+    supabase
+      .from("job_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", uid),
   ]);
 
   const prefs = prefsRes.data;
@@ -144,10 +154,13 @@ export default async function DashboardPage() {
   });
   const heatmap = days.map((d) => ({
     day: format(d, "EEE d"),
+    weekday: format(d, "EEEEE"),
+    date: format(d, "d"),
     active: activeDays.has(format(d, "yyyy-MM-dd")),
   }));
 
-  if (!prefs && profile.role === "learner" && !profile.onboarding_completed) redirect("/onboarding");
+  if (!prefs && profile.role === "learner" && !profile.onboarding_completed)
+    redirect("/onboarding");
 
   type AchievementJoin =
     | { title: string; icon: string; tier: string }
@@ -157,243 +170,753 @@ export default async function DashboardPage() {
     earned_at: string;
     achievement: AchievementJoin;
   }[];
+  const firstName = profile.full_name?.trim().split(/\s+/)[0] || "there";
+  const weekDays = heatmap.slice(-7);
+  const weekActive = weekDays.filter((day) => day.active).length;
+  const ringLength = 2 * Math.PI * 42;
+  const ringOffset = ringLength * (1 - weekActive / 7);
+  const firstCourse = inProgress[0]?.course;
+  const firstCourseHref = firstCourse?.slug
+    ? `/learning/${firstCourse.slug}`
+    : "/learning";
+  const metrics = [
+    {
+      label: "Learning progress",
+      value: `${overallPct}%`,
+      note:
+        overallLessons > 0
+          ? `${overallDone} of ${overallLessons} lessons`
+          : "Your first lesson is waiting",
+      icon: <TrendingUp className="h-5 w-5" />,
+      color: "bg-violet-50 text-violet-700",
+      mark: "bg-violet-500",
+    },
+    {
+      label: "Learning streak",
+      value: streak,
+      note: streak === 1 ? "day in a row" : "days in a row",
+      icon: <Flame className="h-5 w-5" />,
+      color: "bg-orange-50 text-orange-600",
+      mark: "bg-orange-400",
+    },
+    {
+      label: "Certificates",
+      value: certsRes.data?.length ?? 0,
+      note: "proof of your progress",
+      icon: <Award className="h-5 w-5" />,
+      color: "bg-pink-50 text-pink-600",
+      mark: "bg-pink-400",
+    },
+    {
+      label: "Upcoming sessions",
+      value: sessionsRes.data?.length ?? 0,
+      note: "mentor sessions booked",
+      icon: <CalendarDays className="h-5 w-5" />,
+      color: "bg-sky-50 text-sky-700",
+      mark: "bg-sky-400",
+    },
+  ];
+  const portfolioCount = portfolioRes.count ?? 0;
+  const applicationCount = applicationsRes.count ?? 0;
+  const journeySteps = [
+    {
+      title: "Choose your direction",
+      detail: prefs?.pathway?.title ?? "Pick a pathway that sparks curiosity.",
+      href: "/pathways",
+      icon: <Compass className="h-5 w-5" />,
+      complete: Boolean(prefs?.pathway?.id),
+    },
+    {
+      title: "Grow your skills",
+      detail:
+        completed.length > 0
+          ? `${completed.length} course${completed.length === 1 ? "" : "s"} completed`
+          : firstCourse
+            ? `Continue ${firstCourse.title}`
+            : "Start with a course that interests you.",
+      href: "/learning",
+      icon: <BookOpen className="h-5 w-5" />,
+      complete: completed.length > 0,
+    },
+    {
+      title: "Show what you can do",
+      detail:
+        portfolioCount > 0
+          ? `${portfolioCount} project${portfolioCount === 1 ? "" : "s"} in your portfolio`
+          : "Turn a new skill into a project.",
+      href: "/portfolio",
+      icon: <FolderKanban className="h-5 w-5" />,
+      complete: portfolioCount > 0,
+    },
+    {
+      title: "Make your move",
+      detail:
+        applicationCount > 0
+          ? `${applicationCount} application${applicationCount === 1 ? "" : "s"} tracked`
+          : "Find an opportunity and track your application.",
+      href: "/opportunities",
+      icon: <BriefcaseBusiness className="h-5 w-5" />,
+      complete: applicationCount > 0,
+    },
+  ];
+  const nextJourneyStep = journeySteps.findIndex((step) => !step.complete);
+  const completedMilestones = journeySteps.filter(
+    (step) => step.complete,
+  ).length;
 
   return (
     <AppLayout>
-      <div className="space-y-8">
-        {/* Welcome */}
-        <div className="rounded-2xl bg-brand-gradient p-8 text-white shadow-soft">
-          <p className="text-sm opacity-90">
-            {format(new Date(), "EEEE, d MMMM yyyy")}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold md:text-3xl">
-            Welcome back, {profile.full_name?.split(" ")[0] || "hero"} 👋
-          </h1>
-          <p className="mt-2 max-w-xl text-sm opacity-90">
-            {prefs?.pathway?.title
-              ? `You're on the ${prefs.pathway.title} pathway.`
-              : "Choose a career pathway to personalise your journey."}{" "}
-            {streak > 0 &&
-              `You're on a ${streak}-day learning streak. Keep going!`}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button href="/learning" variant="secondary" size="sm">
-              <BookOpen className="h-4 w-4" /> Continue learning
-            </Button>
-            <Button href="/pathways" variant="pink" size="sm">
-              <Compass className="h-4 w-4" /> Explore pathways
-            </Button>
+      <div className="space-y-7 pb-10">
+        <section
+          className="relative isolate overflow-hidden rounded-[2rem] px-6 py-7 text-white shadow-[0_24px_70px_-30px_rgba(74,38,128,0.65)] sm:px-9 sm:py-9 lg:px-11 lg:py-10"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 78% 16%, rgba(255,255,255,.17), transparent 30%), radial-gradient(circle at 5% 100%, rgba(255,141,158,.28), transparent 34%), linear-gradient(118deg, #29183d 0%, #5132a0 57%, #7855d8 100%)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute -right-20 -top-32 h-80 w-80 rounded-full border border-white/10"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -right-4 -top-16 h-48 w-48 rounded-full border border-white/10"
+          />
+          <div className="relative grid gap-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.8fr)] xl:items-center">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">
+                <Sparkles className="h-3.5 w-3.5 text-pink-200" />
+                Your growth, your pace
+              </p>
+              <p className="mt-6 text-sm font-medium text-white/70">
+                {format(new Date(), "EEEE, d MMMM yyyy")}
+              </p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+                Welcome back,
+                <span className="block text-pink-200">{firstName}.</span>
+              </h1>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-white/80 sm:text-base">
+                {prefs?.pathway?.title
+                  ? `You’re building toward ${prefs.pathway.title}. Every lesson, project, and conversation moves you forward.`
+                  : "Your next chapter in tech starts with one small step. Pick a pathway and make it your own."}
+              </p>
+              {prefs?.pathway?.title && (
+                <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-2 text-sm text-white/90">
+                  <Compass className="h-4 w-4 text-pink-200" />
+                  <span>{prefs.pathway.title}</span>
+                  {prefs.pathway.tagline && (
+                    <span className="hidden text-white/50 sm:inline">
+                      · {prefs.pathway.tagline}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href={firstCourseHref}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-plum shadow-lg transition hover:-translate-y-0.5 hover:bg-pink-50"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {firstCourse ? "Continue learning" : "Find your first course"}
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/pathways"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                >
+                  Explore pathways
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-[1.6rem] border border-white/15 bg-white/[0.09] p-5 shadow-xl backdrop-blur-md sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
+                    Your weekly momentum
+                  </p>
+                  <p className="mt-1 text-sm text-white/80">
+                    Progress is built one day at a time.
+                  </p>
+                </div>
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-pink-200/15 text-pink-100">
+                  <Flame className="h-5 w-5" />
+                </span>
+              </div>
+              <div className="mt-5 flex items-center gap-5">
+                <div className="relative h-28 w-28 shrink-0">
+                  <svg
+                    viewBox="0 0 100 100"
+                    className="h-full w-full -rotate-90"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="42"
+                      fill="none"
+                      stroke="rgba(255,255,255,.18)"
+                      strokeWidth="7"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="42"
+                      fill="none"
+                      stroke="#fbcfe8"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      strokeDasharray={ringLength}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-2xl font-bold leading-none">
+                      {weekActive}
+                    </span>
+                    <span className="mt-1 text-[10px] uppercase tracking-wider text-white/65">
+                      of 7 days
+                    </span>
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-lg font-semibold text-white">
+                    {streak > 0
+                      ? `${streak}-day streak`
+                      : weekActive > 0
+                        ? "Nice momentum"
+                        : "A fresh start"}
+                  </p>
+                  <p className="mt-1 text-sm leading-5 text-white/70">
+                    {streak > 0
+                      ? "You’re showing up for your future. Keep the rhythm going."
+                      : "A few focused minutes today can move your goals forward."}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-7 gap-2">
+                {weekDays.map((day, index) => (
+                  <div
+                    key={day.day}
+                    className="flex flex-col items-center gap-1.5"
+                    title={`${day.day}: ${day.active ? "learning activity" : "no activity"}`}
+                  >
+                    <span className="text-[10px] font-medium uppercase text-white/50">
+                      {day.weekday}
+                    </span>
+                    <span
+                      className={`grid h-7 w-7 place-items-center rounded-lg text-[11px] font-semibold ${
+                        day.active
+                          ? "bg-pink-200 text-plum"
+                          : index === weekDays.length - 1
+                            ? "border border-white/40 bg-white/10 text-white"
+                            : "bg-white/10 text-white/55"
+                      }`}
+                      aria-label={`${day.day}: ${day.active ? "active" : "inactive"}`}
+                    >
+                      {day.date}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            label="Learning progress"
-            value={`${overallPct}%`}
-            hint={`${overallDone} of ${overallLessons} lessons`}
-            icon={<TrendingUp className="h-5 w-5" />}
-          />
-          <StatCard
-            label="Day streak"
-            value={streak}
-            hint="consecutive learning days"
-            icon={<Flame className="h-5 w-5" />}
-          />
-          <StatCard
-            label="Certificates"
-            value={certsRes.data?.length ?? 0}
-            hint="earned"
-            icon={<Award className="h-5 w-5" />}
-          />
-          <StatCard
-            label="Upcoming sessions"
-            value={sessionsRes.data?.length ?? 0}
-            hint="mentorship"
-            icon={<CalendarDays className="h-5 w-5" />}
-          />
-        </div>
+        <section aria-label="Your progress">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                At a glance
+              </p>
+              <h2 className="mt-1 text-xl font-bold text-plum">
+                Look how far you’ve come
+              </h2>
+            </div>
+            {completed.length > 0 && (
+              <Badge tone="success">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {completed.length} course{completed.length === 1 ? "" : "s"}{" "}
+                completed
+              </Badge>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {metrics.map((metric) => (
+              <div
+                key={metric.label}
+                className="group relative overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-card sm:p-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-4 left-0 w-1 rounded-r-full ${metric.mark}`}
+                />
+                <div className="flex items-start justify-between gap-3 pl-2">
+                  <div>
+                    <p className="text-sm font-medium text-body">
+                      {metric.label}
+                    </p>
+                    <p className="mt-2 text-3xl font-bold tracking-tight text-plum">
+                      {metric.value}
+                    </p>
+                    <p className="mt-1 text-xs text-body/75">{metric.note}</p>
+                  </div>
+                  <span
+                    className={`grid h-10 w-10 place-items-center rounded-xl ${metric.color}`}
+                  >
+                    {metric.icon}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Courses */}
-          <Card className="lg:col-span-2">
-            <SectionHeading title="Courses in progress" />
+        <section className="rounded-[1.7rem] border border-line bg-gradient-to-br from-white via-white to-pink-50/70 p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                The bigger picture
+              </p>
+              <h2 className="mt-1 text-xl font-bold text-plum">
+                Your journey, one milestone at a time
+              </h2>
+              <p className="mt-1 text-sm text-body">
+                There’s no single route into tech. This is yours to shape.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-2">
+              <div className="flex items-center gap-1" aria-hidden="true">
+                {journeySteps.map((step, index) => (
+                  <span
+                    key={step.title}
+                    className={`h-1.5 w-5 rounded-full ${
+                      step.complete
+                        ? "bg-emerald-400"
+                        : index === nextJourneyStep
+                          ? "bg-brand"
+                          : "bg-line"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="text-xs font-semibold text-plum">
+                {completedMilestones} of {journeySteps.length} milestones
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {journeySteps.map((step, index) => {
+              const isNext = index === nextJourneyStep;
+              return (
+                <Link
+                  key={step.title}
+                  href={step.href}
+                  aria-current={isNext ? "step" : undefined}
+                  className={`group relative flex min-h-44 flex-col rounded-2xl border p-4 transition duration-200 hover:-translate-y-1 hover:shadow-card ${
+                    step.complete
+                      ? "border-emerald-200 bg-emerald-50/50"
+                      : isNext
+                        ? "border-brand/35 bg-brand-light/60 shadow-sm"
+                        : "border-line bg-white/70 hover:border-brand/25"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`grid h-10 w-10 place-items-center rounded-xl ${
+                        step.complete
+                          ? "bg-white text-emerald-600"
+                          : isNext
+                            ? "bg-brand text-white shadow-sm"
+                            : "bg-warm text-body"
+                      }`}
+                    >
+                      {step.complete ? (
+                        <CheckCircle2 className="h-5 w-5" />
+                      ) : (
+                        step.icon
+                      )}
+                    </span>
+                    <span className="text-xs font-bold tracking-widest text-body/40">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-sm font-bold text-plum">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 flex-1 text-xs leading-5 text-body">
+                    {step.detail}
+                  </p>
+                  <span
+                    className={`mt-3 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                      step.complete
+                        ? "bg-white text-emerald-700"
+                        : isNext
+                          ? "bg-white text-brand-deep"
+                          : "bg-warm text-body/70"
+                    }`}
+                  >
+                    {step.complete
+                      ? "In your story"
+                      : isNext
+                        ? "A good next step"
+                        : "Whenever you’re ready"}
+                    <ArrowUpRight className="h-3 w-3 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,.85fr)]">
+          <section className="rounded-[1.7rem] border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                  Keep your momentum
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-plum">
+                  Learning in motion
+                </h2>
+                <p className="mt-1 text-sm text-body">
+                  {inProgress.length > 0
+                    ? `${inProgress.length} course${inProgress.length === 1 ? "" : "s"} on your learning path`
+                    : "Your next skill is closer than you think."}
+                </p>
+              </div>
+              <Link
+                href="/learning"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-deep"
+              >
+                Explore Academy <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
             {inProgress.length === 0 ? (
               <EmptyState
                 icon={<BookOpen className="h-8 w-8" />}
-                title="No courses yet"
-                description="Enrol in your first course and your progress will appear here."
+                title="Make your first move"
+                description="Choose a course that interests you. Your lessons and progress will find a home here."
                 action={
-                  <Button href="/learning" size="sm">
-                    Browse the Academy
-                  </Button>
+                  <Link
+                    href="/learning"
+                    className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep"
+                  >
+                    Browse learning paths <ArrowUpRight className="h-4 w-4" />
+                  </Link>
                 }
               />
             ) : (
-              <ul className="space-y-4">
-                {inProgress.slice(0, 4).map((e) => {
-                  const total = totals.get(e.course_id) ?? 0;
-                  const dn = done.get(e.course_id) ?? 0;
-                  const pct = total ? Math.round((dn / total) * 100) : 0;
-                  return (
-                    <li key={e.id}>
-                      <div className="flex items-center justify-between gap-3 mb-2">
-                        <div>
-                          <a
-                            href={`/learning/${e.course?.slug}`}
-                            className="font-semibold text-plum hover:text-brand"
-                          >
-                            {e.course?.title}
-                          </a>
-                          <p className="text-xs text-body">
-                            {e.course?.category} · {e.course?.level}
-                          </p>
-                        </div>
-                        <Badge>{pct}%</Badge>
-                      </div>
-                      <ProgressBar value={pct} />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          {/* Activity heatmap */}
-          <Card>
-            <h3 className="font-semibold text-plum mb-1">
-              Weekly learning activity
-            </h3>
-            <p className="mb-4 text-xs text-body">Last 14 days</p>
-            <div className="grid grid-cols-7 gap-1.5">
-              {heatmap.map((d, i) => (
-                <div
-                  key={i}
-                  title={d.day}
-                  className={`aspect-square rounded-md ${d.active ? "bg-brand" : "bg-brand-light"}`}
-                  aria-label={
-                    d.active ? `${d.day}: active` : `${d.day}: inactive`
-                  }
-                />
-              ))}
-            </div>
-            <ul className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
-              {(activityRes.data ?? []).slice(0, 3).map((a, i) => (
-                <li key={i} className="flex gap-2 text-body">
-                  <span className="text-brand">•</span> {a.detail ?? a.kind}
-                </li>
-              ))}
-              {(activityRes.data ?? []).length === 0 && (
-                <li className="text-body/70">
-                  No activity yet — enrol in a course to begin.
-                </li>
-              )}
-            </ul>
-          </Card>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Sessions */}
-          <Card>
-            <h3 className="font-semibold text-plum mb-4 flex items-center gap-2">
-              <Users className="h-4 w-4 text-brand" /> Upcoming mentorship
-            </h3>
-            {(sessionsRes.data ?? []).length === 0 ? (
-              <p className="text-sm text-body">
-                No sessions scheduled.{" "}
-                <a href="/mentorship" className="text-brand hover:underline">
-                  Find a mentor →
-                </a>
-              </p>
-            ) : (
-              <ul className="space-y-3 text-sm">
-                {sessionsRes.data!.map((s) => (
-                  <li
-                    key={s.id}
-                    className="rounded-xl bg-brand-light/60 px-4 py-3"
-                  >
-                    <p className="font-medium text-plum">{s.title}</p>
-                    <p className="text-xs text-body">
-                      {format(new Date(s.scheduled_at), "EEE d MMM, HH:mm")}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          {/* Achievements */}
-          <Card>
-            <h3 className="font-semibold text-plum mb-4 flex items-center gap-2">
-              <Award className="h-4 w-4 text-pink-rose" /> Recent achievements
-            </h3>
-            {(achievementsRes.data ?? []).length === 0 ? (
-              <p className="text-sm text-body">
-                Complete your first lesson to earn an achievement.{" "}
-                <a href="/achievements" className="text-brand hover:underline">
-                  See all →
-                </a>
-              </p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {achievementList.map((ua, i) => {
-                  const a = Array.isArray(ua.achievement)
-                    ? ua.achievement[0]
-                    : ua.achievement;
-                  return (
-                    <li key={i} className="flex items-center gap-3">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg bg-pink-baby text-pink-rose">
-                        {a?.icon ?? "award"}
-                      </span>
-                      <span className="font-medium text-plum">{a?.title}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          {/* Saved opportunities */}
-          <Card>
-            <h3 className="font-semibold text-plum mb-4 flex items-center gap-2">
-              <BriefcaseBusiness className="h-4 w-4 text-brand" /> Saved
-              opportunities
-            </h3>
-            {(savedRes.data ?? []).length === 0 ? (
-              <p className="text-sm text-body">
-                Nothing saved yet.{" "}
-                <a href="/opportunities" className="text-brand hover:underline">
-                  Browse opportunities →
-                </a>
-              </p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {(
-                  (savedRes.data ?? []) as {
-                    id: string;
-                    opportunity:
-                      | { title: string; organisation: string }
-                      | { title: string; organisation: string }[]
-                      | null;
-                  }[]
-                ).map((s) => {
-                  const o = Array.isArray(s.opportunity)
-                    ? s.opportunity[0]
-                    : s.opportunity;
+              <ul className="space-y-3">
+                {inProgress.slice(0, 4).map((enrolment) => {
+                  const total = totals.get(enrolment.course_id) ?? 0;
+                  const lessonCount = done.get(enrolment.course_id) ?? 0;
+                  const pct = total
+                    ? Math.round((lessonCount / total) * 100)
+                    : 0;
+                  const href = enrolment.course?.slug
+                    ? `/learning/${enrolment.course.slug}`
+                    : "/learning";
                   return (
                     <li
-                      key={s.id}
-                      className="rounded-xl border border-line px-4 py-2.5"
+                      key={enrolment.id}
+                      className="group flex items-center gap-3 rounded-2xl border border-line bg-warm/60 p-3 transition hover:border-brand/30 hover:bg-brand-light/30 sm:gap-4 sm:p-4"
                     >
-                      <p className="font-medium text-plum">{o?.title}</p>
-                      <p className="text-xs text-body">{o?.organisation}</p>
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-light text-brand transition group-hover:bg-white">
+                        <BookOpen className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <Link
+                              href={href}
+                              className="block truncate text-sm font-semibold text-plum hover:text-brand sm:text-base"
+                            >
+                              {enrolment.course?.title ?? "Untitled course"}
+                            </Link>
+                            <p className="mt-0.5 text-xs text-body">
+                              {[
+                                enrolment.course?.category,
+                                enrolment.course?.level,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "Your learning journey"}
+                            </p>
+                          </div>
+                          <Badge>{pct}%</Badge>
+                        </div>
+                        <div className="mt-3 flex items-center gap-3">
+                          <ProgressBar value={pct} className="h-1.5" />
+                          <span className="shrink-0 text-[11px] text-body/70">
+                            {lessonCount}/{total}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        href={href}
+                        aria-label={`Continue ${enrolment.course?.title ?? "course"}`}
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-body/50 transition hover:bg-white hover:text-brand"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </Card>
+          </section>
+
+          <section className="rounded-[1.7rem] border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-pink-rose">
+                  Little steps count
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-plum">
+                  Your learning rhythm
+                </h2>
+                <p className="mt-1 text-sm text-body">Activity over 14 days</p>
+              </div>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-pink-baby text-pink-rose">
+                <CalendarDays className="h-5 w-5" />
+              </span>
+            </div>
+            <div className="mt-5 grid grid-cols-7 gap-x-2 gap-y-3">
+              {heatmap.map((day) => (
+                <div
+                  key={day.day}
+                  className="flex flex-col items-center gap-1.5"
+                  title={`${day.day}: ${day.active ? "active" : "no activity"}`}
+                >
+                  <span className="text-[10px] font-medium uppercase text-body/55">
+                    {day.weekday}
+                  </span>
+                  <span
+                    className={`grid h-8 w-8 place-items-center rounded-xl text-xs font-semibold transition ${
+                      day.active
+                        ? "bg-brand text-white shadow-sm"
+                        : "bg-brand-light/70 text-body/55"
+                    }`}
+                    aria-label={`${day.day}: ${day.active ? "active" : "inactive"}`}
+                  >
+                    {day.date}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+              <span className="text-xs text-body">
+                {heatmap.filter((day) => day.active).length} active days
+              </span>
+              <span className="flex items-center gap-1.5 text-[11px] text-body/70">
+                <span className="h-2.5 w-2.5 rounded-sm bg-brand" /> Learning
+                day
+              </span>
+            </div>
+            <div className="mt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-body/70">
+                Recent moments
+              </h3>
+              {(activityRes.data ?? []).length === 0 ? (
+                <p className="mt-2 rounded-xl bg-warm px-3 py-3 text-xs leading-5 text-body">
+                  Your first lesson will start a story worth celebrating.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {(activityRes.data ?? [])
+                    .slice(0, 3)
+                    .map((activity, index) => (
+                      <li
+                        key={`${activity.occurred_at}-${index}`}
+                        className="flex items-start gap-2 text-xs leading-5 text-body"
+                      >
+                        <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0 text-pink-rose" />
+                        <span className="line-clamp-2">
+                          {activity.detail ?? activity.kind}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          </section>
         </div>
+
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                Your support system
+              </p>
+              <h2 className="mt-1 text-xl font-bold text-plum">
+                Good things are growing
+              </h2>
+            </div>
+            <span className="hidden text-xs text-body sm:block">
+              Keep your goals in sight
+            </span>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <section className="rounded-[1.6rem] border border-line bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
+                  <Users className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="font-semibold text-plum">Mentor moments</h3>
+                  <p className="text-xs text-body">People in your corner</p>
+                </div>
+              </div>
+              {(sessionsRes.data ?? []).length === 0 ? (
+                <div className="mt-4 rounded-xl bg-warm p-3">
+                  <p className="text-sm text-body">No sessions booked yet.</p>
+                  <Link
+                    href="/mentorship"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  >
+                    Find a mentor <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-2">
+                  {(sessionsRes.data ?? []).map((session) => (
+                    <li
+                      key={session.id}
+                      className="rounded-xl bg-sky-50/70 px-3 py-2.5"
+                    >
+                      <p className="text-sm font-semibold text-plum">
+                        {session.title}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-body">
+                        <Clock3 className="h-3.5 w-3.5" />
+                        {format(
+                          new Date(session.scheduled_at),
+                          "EEE d MMM, HH:mm",
+                        )}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-[1.6rem] border border-line bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-pink-baby text-pink-rose">
+                  <Award className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold leading-tight text-plum">
+                    Little wins
+                  </h3>
+                  <p className="mt-1 text-xs leading-tight text-body">
+                    Your latest achievements
+                  </p>
+                </div>
+              </div>
+              {achievementList.length === 0 ? (
+                <div className="mt-4 rounded-xl bg-warm p-3">
+                  <p className="text-sm text-body">
+                    Your first achievement is waiting to be earned.
+                  </p>
+                  <Link
+                    href="/achievements"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  >
+                    See what you can earn{" "}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-2">
+                  {achievementList.map((userAchievement, index) => {
+                    const achievement = Array.isArray(
+                      userAchievement.achievement,
+                    )
+                      ? userAchievement.achievement[0]
+                      : userAchievement.achievement;
+                    return (
+                      <li
+                        key={`${userAchievement.earned_at}-${index}`}
+                        className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-pink-50/60 px-3 py-2.5"
+                      >
+                        <span className="grid h-8 w-8 place-items-center rounded-lg bg-white text-sm text-pink-rose">
+                          {achievement?.icon ?? "★"}
+                        </span>
+                        <span className="min-w-0 break-words text-sm font-medium leading-snug text-plum">
+                          {achievement?.title ?? "Achievement"}
+                        </span>
+                        {achievement?.tier && (
+                          <Badge tone="pink" className="whitespace-nowrap">
+                            {achievement.tier}
+                          </Badge>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-[1.6rem] border border-line bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700">
+                  <BriefcaseBusiness className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="font-semibold text-plum">Open doors</h3>
+                  <p className="text-xs text-body">Saved opportunities</p>
+                </div>
+              </div>
+              {(savedRes.data ?? []).length === 0 ? (
+                <div className="mt-4 rounded-xl bg-warm p-3">
+                  <p className="text-sm text-body">
+                    Save roles and programmes you want to explore.
+                  </p>
+                  <Link
+                    href="/opportunities"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  >
+                    Browse opportunities{" "}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-2">
+                  {(
+                    (savedRes.data ?? []) as {
+                      id: string;
+                      opportunity:
+                        | { title: string; organisation: string }
+                        | { title: string; organisation: string }[]
+                        | null;
+                    }[]
+                  ).map((saved) => {
+                    const opportunity = Array.isArray(saved.opportunity)
+                      ? saved.opportunity[0]
+                      : saved.opportunity;
+                    return (
+                      <li
+                        key={saved.id}
+                        className="rounded-xl bg-amber-50/60 px-3 py-2.5"
+                      >
+                        <p className="truncate text-sm font-semibold text-plum">
+                          {opportunity?.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-body">
+                          {opportunity?.organisation}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        </section>
       </div>
     </AppLayout>
   );

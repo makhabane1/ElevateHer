@@ -75,18 +75,21 @@ export async function signIn(formData: FormData): Promise<void> {
   const { email, password } = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/signin?error=invalid");
+  const { data: authData, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  if (error || !authData.user) redirect("/signin?error=invalid");
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("role, onboarding_completed")
-    .eq("email", email)
+    .eq("id", authData.user.id)
     .single();
-  if (profile && profile.role === "admin") redirect("/admin");
-  redirect(
-    profile && !profile.onboarding_completed ? "/onboarding" : "/dashboard",
-  );
+  if (!profile) redirect("/signin?error=profile");
+  if (profile.role === "admin") redirect("/admin");
+  if (profile.role === "mentor") redirect("/mentorship");
+  redirect(profile.onboarding_completed ? "/dashboard" : "/onboarding");
 }
 
 export async function requestPasswordReset(

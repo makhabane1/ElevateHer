@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7047eb" />
+    <title>You're offline — ElevateHer</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #fff8fb; color: #352346; font: 16px/1.6 system-ui, sans-serif; text-align: center; }
+      main { max-width: 440px; }
+      .mark { display: inline-grid; width: 56px; height: 56px; place-items: center; border-radius: 16px; background: linear-gradient(135deg, #7047eb, #f6b8d0); color: white; font-size: 28px; font-weight: 800; }
+      h1 { margin: 24px 0 8px; font-size: 28px; }
+      p { color: #685a72; }
+      button { margin-top: 16px; border: 0; border-radius: 12px; padding: 12px 18px; background: #7047eb; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="mark" aria-hidden="true">E</span>
+      <h1>You're offline</h1>
+      <p>Reconnect to the internet to continue using ElevateHer. Your account and dashboard are not stored offline.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

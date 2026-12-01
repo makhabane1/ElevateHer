@@ -50,13 +50,11 @@ export default async function MentorshipPage({
     supabase
       .from("mentorship_requests")
       .select("*")
-      .or(
-        `learner_id.eq.${uid},mentor_id.in.(select id from mentor_profiles where user_id='${uid}')`,
-      ),
+      .eq("learner_id", uid),
     supabase
       .from("mentorship_sessions")
       .select("*")
-      .or(`learner_id.eq.${uid},mentor_id.eq.${uid}`),
+      .eq("learner_id", uid),
     supabase.from("mentorship_goals").select("*"),
   ]);
 
@@ -67,8 +65,17 @@ export default async function MentorshipPage({
         .select("*")
         .eq("mentor_id", myMentorProfile.id)
     : { data: null };
+  const { data: mentorSessions } = myMentorProfile
+    ? await supabase
+        .from("mentorship_sessions")
+        .select("*")
+        .eq("mentor_id", myMentorProfile.id)
+    : { data: null };
   const allRequests = [...(myRequests ?? []), ...(mentorOwned ?? [])].filter(
     (r, i, arr) => arr.findIndex((x) => x.id === r.id) === i,
+  );
+  const allSessions = [...(sessions ?? []), ...(mentorSessions ?? [])].filter(
+    (s, i, arr) => arr.findIndex((x) => x.id === s.id) === i,
   );
 
   const filteredMentors = (mentors ?? []).filter(
@@ -88,7 +95,7 @@ export default async function MentorshipPage({
     (r) => r.status === "pending" && r.mentor_id === myMentorProfile?.id,
   );
   const myActive = allRequests.filter((r) => r.status === "approved");
-  const mySessions = (sessions ?? []).filter((s) => s.status === "scheduled");
+  const mySessions = allSessions.filter((s) => s.status === "scheduled");
   const pendingGoals = (goals ?? []).filter((g) =>
     myActive.some((r) => r.id === g.request_id),
   );
@@ -105,9 +112,13 @@ export default async function MentorshipPage({
           </p>
         )}
         <div>
-          <h1 className="text-2xl font-bold">Mentorship Hub</h1>
+          <h1 className="text-2xl font-bold">
+            {profile.role === "mentor" ? "Mentor Dashboard" : "Mentorship Hub"}
+          </h1>
           <p className="mt-1 text-sm text-body">
-            Find mentors, manage requests, schedule sessions and track goals.
+            {profile.role === "mentor"
+              ? "Manage your mentor profile, learner requests, sessions and goals."
+              : "Find mentors, manage requests, schedule sessions and track goals."}
           </p>
         </div>
 
