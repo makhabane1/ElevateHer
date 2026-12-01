@@ -207,6 +207,21 @@ For a Vercel deployment:
 6. Deploy to production and confirm sign-in, password-reset links, and
    database-backed pages work. Vercel Cron runs from production deployments.
 
+For a Netlify deployment:
+
+1. Connect `makhabane1/ElevateHer` to Netlify and use the repository root as the
+   base directory. The checked-in `netlify.toml` configures `npm run build`, the
+   `.next` publish directory, and Netlify's Next.js plugin. Do not select
+   `README.md` or the repository root as the publish directory.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and
+   `NEXT_PUBLIC_SITE_URL` in the Netlify site's environment variables. Add the
+   optional server-side Adzuna and cron variables only if those features are
+   enabled.
+3. Apply the database migrations to the production Supabase project and set the
+   production Site URL and password-reset redirect URL in Supabase Auth.
+4. Deploy the `main` branch and confirm the deployed root opens the ElevateHer
+   application. Protected pages require valid Supabase configuration.
+
 For other Next.js hosts, deploy using that provider's Next.js instructions and
 configure the same environment variables. Configure a daily scheduled request
 to `/api/cron/opportunities` if you want automatic Adzuna imports.
