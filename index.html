@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7047eb" />
+    <meta
+      name="description"
+      content="Learn tech skills, connect with mentors, build your portfolio, and discover career opportunities with ElevateHer."
+    />
+    <title>ElevateHer — Elevating Women. Empowering Futures.</title>
+    <link rel="icon" href="./public/logo.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #352346;
+        --muted: #685a72;
+        --brand: #7047eb;
+        --pink: #f6b8d0;
+        --line: #eee8f2;
+        --warm: #fff8fb;
+        --white: #fff;
+        font-family:
+          Inter, "Segoe UI", Arial, sans-serif;
+        scroll-behavior: smooth;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--warm);
+        line-height: 1.6;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      a:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 4px;
+      }
+
+      .skip-link {
+        position: absolute;
+        top: -4rem;
+        left: 1rem;
+        z-index: 10;
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+        color: var(--white);
+        background: var(--ink);
+      }
+
+      .skip-link:focus {
+        top: 1rem;
+      }
+
+      .wrap {
+        width: min(1120px, calc(100% - 2.5rem));
+        margin-inline: auto;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        border-bottom: 1px solid rgb(238 232 242 / 80%);
+        background: rgb(255 248 251 / 92%);
+        backdrop-filter: blur(14px);
+      }
+
+      .nav {
+        display: flex;
+        min-height: 76px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: var(--ink);
+        font-size: 1.1rem;
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      .brand img {
+        width: 40px;
+        height: 40px;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        font-size: 0.92rem;
+        font-weight: 650;
+        text-decoration: none;
+      }
+
+      .nav-links a:hover {
+        color: var(--brand);
+      }
+
+      .nav-links .button,
+      .nav-links .button:hover {
+        color: var(--white);
+      }
+
+      .button {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 0.7rem 1.15rem;
+        border: 1px solid transparent;
+        border-radius: 0.95rem;
+        background: linear-gradient(110deg, var(--brand), #a75eea 65%, #e887b5);
+        box-shadow: 0 8px 22px rgb(112 71 235 / 20%);
+        color: var(--white);
+        font-weight: 750;
+        text-decoration: none;
+        transition:
+          transform 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px rgb(112 71 235 / 28%);
+      }
+
+      .button.secondary {
+        border-color: var(--line);
+        background: var(--white);
+        box-shadow: none;
+        color: var(--ink);
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(4rem, 9vw, 7.5rem) 0;
+        background:
+          radial-gradient(ellipse at 82% 35%, rgb(246 184 208 / 38%), transparent 34%),
+          radial-gradient(ellipse at 5% 90%, rgb(185 160 246 / 28%), transparent 35%),
+          linear-gradient(135deg, #fff8fb 5%, #f8f3ff 55%, #fff6fa);
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.85fr);
+        align-items: center;
+        gap: clamp(2.5rem, 7vw, 6rem);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.8rem;
+        border: 1px solid #f4dce8;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 75%);
+        color: #8540a4;
+        font-size: 0.8rem;
+        font-weight: 750;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 720px;
+        margin: 1.25rem 0;
+        font-size: clamp(2.7rem, 6vw, 4.7rem);
+        letter-spacing: -0.055em;
+        line-height: 1.06;
+      }
+
+      .gradient-text {
+        background: linear-gradient(110deg, var(--brand), #a75eea 55%, #e887b5);
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-copy {
+        max-width: 600px;
+        color: var(--muted);
+        font-size: clamp(1.05rem, 1.7vw, 1.2rem);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        margin-top: 1.8rem;
+      }
+
+      .benefits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem 1.25rem;
+        margin-top: 1.7rem;
+        color: var(--muted);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .benefits span::before {
+        margin-right: 0.42rem;
+        color: #128b68;
+        content: "✓";
+        font-weight: 900;
+      }
+
+      .preview {
+        position: relative;
+        padding: clamp(1.2rem, 3vw, 2rem);
+        border: 1px solid rgb(255 255 255 / 90%);
+        border-radius: 1.8rem;
+        background: rgb(255 255 255 / 82%);
+        box-shadow: 0 30px 80px rgb(62 38 90 / 14%);
+        transform: rotate(1deg);
+      }
+
+      .preview-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-weight: 750;
+      }
+
+      .status {
+        padding: 0.28rem 0.65rem;
+        border-radius: 999px;
+        background: #e8f7f0;
+        color: #147253;
+        font-size: 0.72rem;
+        font-weight: 750;
+      }
+
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 1.8rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .track {
+        height: 10px;
+        margin-top: 0.55rem;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #eee8ff;
+      }
+
+      .track span {
+        display: block;
+        width: 64%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--brand), #e887b5);
+      }
+
+      .preview-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.65rem;
+        margin-top: 1.2rem;
+      }
+
+      .preview-stats div {
+        padding: 0.8rem 0.45rem;
+        border-radius: 0.9rem;
+        background: #fff8fb;
+        text-align: center;
+      }
+
+      .preview-stats strong {
+        display: block;
+        color: var(--brand);
+        font-size: 1.2rem;
+      }
+
+      .preview-stats small {
+        color: var(--muted);
+      }
+
+      .mentor {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-top: 1.2rem;
+        padding: 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+      }
+
+      .avatar {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 50%;
+        background: #f1eaff;
+        color: var(--brand);
+        font-weight: 800;
+      }
+
+      .mentor p {
+        margin: 0;
+        font-size: 0.8rem;
+      }
+
+      .mentor small {
+        color: var(--muted);
+      }
+
+      section.content {
+        padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+      }
+
+      .section-heading {
+        max-width: 720px;
+        margin: 0 auto 2.5rem;
+        text-align: center;
+      }
+
+      .section-heading .eyebrow {
+        margin-bottom: 1rem;
+      }
+
+      h2 {
+        margin-bottom: 0.8rem;
+        font-size: clamp(2rem, 4vw, 3rem);
+        letter-spacing: -0.04em;
+        line-height: 1.15;
+      }
+
+      .section-heading p {
+        color: var(--muted);
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+
+      .feature {
+        min-height: 200px;
+        padding: 1.5rem;
+        border: 1px solid var(--line);
+        border-radius: 1.3rem;
+        background: var(--white);
+        text-decoration: none;
+        transition:
+          transform 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .feature:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 36px rgb(62 38 90 / 9%);
+      }
+
+      .feature-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        margin-bottom: 1.1rem;
+        place-items: center;
+        border-radius: 0.9rem;
+        background: #f1eaff;
+        color: var(--brand);
+        font-size: 1.3rem;
+      }
+
+      .feature:nth-child(2) .feature-icon,
+      .feature:nth-child(5) .feature-icon {
+        background: #fff0f6;
+        color: #bd4d82;
+      }
+
+      .feature:nth-child(3) .feature-icon,
+      .feature:nth-child(6) .feature-icon {
+        background: #eaf7f1;
+        color: #147253;
+      }
+
+      .feature h3 {
+        margin-bottom: 0.5rem;
+        font-size: 1.05rem;
+      }
+
+      .feature p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        counter-reset: step;
+      }
+
+      .step {
+        padding: 1.4rem;
+        border-radius: 1.2rem;
+        background: var(--white);
+        counter-increment: step;
+      }
+
+      .step::before {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        margin-bottom: 1rem;
+        place-items: center;
+        border-radius: 50%;
+        background: #f1eaff;
+        color: var(--brand);
+        content: counter(step);
+        font-weight: 800;
+      }
+
+      .step h3 {
+        margin-bottom: 0.35rem;
+      }
+
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .closing {
+        padding: clamp(2.5rem, 6vw, 4rem);
+        border-radius: 1.8rem;
+        background: linear-gradient(115deg, #7047eb, #9e5ee7 60%, #e887b5);
+        color: var(--white);
+        text-align: center;
+      }
+
+      .closing h2 {
+        color: var(--white);
+      }
+
+      .closing p {
+        max-width: 580px;
+        margin: 0 auto 1.5rem;
+        color: rgb(255 255 255 / 88%);
+      }
+
+      .closing .button {
+        background: var(--white);
+        box-shadow: none;
+        color: var(--brand);
+      }
+
+      footer {
+        padding: 2rem 0;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .footer-row p {
+        margin: 0;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .footer-links a {
+        text-decoration: none;
+      }
+
+      .footer-links a:hover {
+        color: var(--brand);
+      }
+
+      @media (max-width: 820px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .preview {
+          width: min(100%, 520px);
+          margin-inline: auto;
+        }
+
+        .features {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 560px) {
+        .wrap {
+          width: min(100% - 1.5rem, 1120px);
+        }
+
+        .nav {
+          min-height: 66px;
+        }
+
+        .nav-links {
+          gap: 0.8rem;
+        }
+
+        .nav-links .nav-secondary {
+          display: none;
+        }
+
+        .nav-links .button {
+          min-height: 42px;
+          padding: 0.55rem 0.8rem;
+          font-size: 0.85rem;
+        }
+
+        .features,
+        .steps {
+          grid-template-columns: 1fr;
+        }
+
+        .feature {
+          min-height: 0;
+        }
+
+        .footer-row {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header>
+      <nav class="wrap nav" aria-label="Main navigation">
+        <a class="brand" href="./" aria-label="ElevateHer home">
+          <img src="./public/logo.svg" alt="" width="40" height="40" />
+          <span>ElevateHer</span>
+        </a>
+        <div class="nav-links">
+          <a class="nav-secondary" href="#platform">The platform</a>
+          <a class="nav-secondary" href="#journey">Your journey</a>
+          <a class="button" href="https://elevateher1.netlify.app/join">Get started <span aria-hidden="true">→</span></a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <span class="eyebrow"><span aria-hidden="true">✦</span> For women entering and advancing in technology</span>
+            <h1>Elevating Women.<br /><span class="gradient-text">Empowering Futures.</span></h1>
+            <p class="hero-copy">
+              Learn in-demand tech skills, connect with experienced mentors,
+              build your portfolio, and discover career opportunities — all in
+              one platform designed for women.
+            </p>
+            <div class="hero-actions">
+              <a class="button" href="https://elevateher1.netlify.app/join">Get started free <span aria-hidden="true">→</span></a>
+              <a class="button secondary" href="https://elevateher1.netlify.app/pathways-public">Explore career pathways</a>
+            </div>
+            <div class="benefits" aria-label="Platform benefits">
+              <span>Free to join</span>
+              <span>Beginner friendly</span>
+              <span>Real mentorship</span>
+            </div>
+          </div>
+
+          <div class="preview" aria-label="Example learner dashboard">
+            <div class="preview-top">
+              <span>Your learning journey</span>
+              <span class="status">On track</span>
+            </div>
+            <div class="progress-label">
+              <span>Web foundations</span>
+              <span>64%</span>
+            </div>
+            <div class="track" role="progressbar" aria-label="Web foundations progress" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100">
+              <span></span>
+            </div>
+            <div class="preview-stats">
+              <div><strong>Learn</strong><small>At your pace</small></div>
+              <div><strong>Build</strong><small>Real projects</small></div>
+              <div><strong>Grow</strong><small>With support</small></div>
+            </div>
+            <div class="mentor">
+              <span class="avatar" aria-hidden="true">TN</span>
+              <p><strong>A mentor in your corner</strong><br /><small>Guidance for your next step</small></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content" id="platform">
+        <div class="wrap">
+          <div class="section-heading">
+            <span class="eyebrow">Everything in one place</span>
+            <h2>A complete ecosystem for women in tech</h2>
+            <p>Build skills, find support, and make your next career move with connected tools for your journey.</p>
+          </div>
+          <div class="features">
+            <a class="feature" href="https://elevateher1.netlify.app/learning-public">
+              <span class="feature-icon" aria-hidden="true">✦</span>
+              <h3>Learning Academy</h3>
+              <p>Follow structured courses, coding challenges, and quizzes from beginner to job-ready.</p>
+            </a>
+            <a class="feature" href="https://elevateher1.netlify.app/pathways-public">
+              <span class="feature-icon" aria-hidden="true">↗</span>
+              <h3>Career Pathways</h3>
+              <p>Explore roadmaps across software, data, design, cybersecurity, cloud, and more.</p>
+            </a>
+            <a class="feature" href="https://elevateher1.netlify.app/mentorship-public">
+              <span class="feature-icon" aria-hidden="true">♡</span>
+              <h3>Mentorship Hub</h3>
+              <p>Get guidance from experienced women in tech and take your next step with confidence.</p>
+            </a>
+            <a class="feature" href="https://elevateher1.netlify.app/community-public">
+              <span class="feature-icon" aria-hidden="true">◎</span>
+              <h3>Supportive Community</h3>
+              <p>Meet women learning and working across technology, design, and entrepreneurship.</p>
+            </a>
+            <a class="feature" href="https://elevateher1.netlify.app/opportunities-public">
+              <span class="feature-icon" aria-hidden="true">↗</span>
+              <h3>Opportunities Hub</h3>
+              <p>Discover internships, learnerships, graduate programmes, and entry-level roles.</p>
+            </a>
+            <a class="feature" href="https://elevateher1.netlify.app/portfolio-public">
+              <span class="feature-icon" aria-hidden="true">▧</span>
+              <h3>Portfolio &amp; Projects</h3>
+              <p>Show what you can do with projects that make your growing skills visible.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="content" id="journey">
+        <div class="wrap">
+          <div class="section-heading">
+            <span class="eyebrow">Your journey, your pace</span>
+            <h2>Small steps can open big doors</h2>
+            <p>Start where you are. ElevateHer brings the resources and community together as you grow.</p>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <h3>Choose a direction</h3>
+              <p>Explore technology pathways and set goals that feel right for you.</p>
+            </article>
+            <article class="step">
+              <h3>Learn and create</h3>
+              <p>Build skills through guided learning and turn them into portfolio projects.</p>
+            </article>
+            <article class="step">
+              <h3>Connect and move forward</h3>
+              <p>Find mentors, discover opportunities, and keep track of your progress.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="wrap closing">
+          <h2>Your next chapter starts here.</h2>
+          <p>Join a community built to help women learn, grow, and thrive in technology.</p>
+          <a class="button" href="https://elevateher1.netlify.app/join">Join ElevateHer <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-row">
+        <p>© <span id="year">2026</span> ElevateHer. Elevating Women. Empowering Futures.</p>
+        <div class="footer-links">
+          <a href="https://elevateher1.netlify.app/about">About</a>
+          <a href="https://elevateher1.netlify.app/faq">FAQ</a>
+          <a href="https://elevateher1.netlify.app/contact">Contact</a>
+          <a href="https://github.com/makhabane1/ElevateHer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

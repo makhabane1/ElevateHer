@@ -222,6 +222,11 @@ For a Netlify deployment:
 4. Deploy the `main` branch and confirm the deployed root opens the ElevateHer
    application. Protected pages require valid Supabase configuration.
 
+GitHub Pages hosts a static landing page from the repository root
+(`index.html`); its links open the full application on Netlify. GitHub Pages
+cannot run this Next.js app's server-rendered routes, API handlers, or server
+actions, so use Netlify for the complete application.
+
 For other Next.js hosts, deploy using that provider's Next.js instructions and
 configure the same environment variables. Configure a daily scheduled request
 to `/api/cron/opportunities` if you want automatic Adzuna imports.
