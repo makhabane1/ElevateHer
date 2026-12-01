@@ -129,15 +129,3 @@ export async function completeOnboarding(
   revalidatePath("/dashboard");
   return { success: "done" };
 }
-
-export async function markNotificationsRead() {
-  const user = await getCurrentUser();
-  if (!user) return;
-  const supabase = await createSupabaseServerClient();
-  await supabase
-    .from("notifications")
-    .update({ is_read: true })
-    .eq("user_id", user.id)
-    .eq("is_read", false);
-  revalidatePath("/notifications");
-}

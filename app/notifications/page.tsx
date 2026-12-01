@@ -1,6 +1,5 @@
 import { AppLayout } from "@/components/app-layout";
 import { requireRole, createSupabaseServerClient } from "@/lib/supabase-server";
-import { markNotificationsRead } from "@/app/onboarding/actions";
 import { Card, EmptyState, Badge } from "@/components/ui";
 import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -10,14 +9,30 @@ export const metadata = { title: "Notifications — ElevateHer" };
 export default async function NotificationsPage() {
   const profile = await requireRole(["learner", "mentor", "admin"]);
   const supabase = await createSupabaseServerClient();
-  const { data: notifications } = await supabase
+  const { error: markReadError } = await supabase
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("user_id", profile.id)
+    .eq("is_read", false);
+
+  if (markReadError) {
+    throw new Error(
+      `Could not mark notifications as read: ${markReadError.message}`,
+    );
+  }
+
+  const { data: notifications, error: notificationsError } = await supabase
     .from("notifications")
     .select("*")
     .eq("user_id", profile.id)
     .order("created_at", { ascending: false })
     .limit(50);
 
-  await markNotificationsRead();
+  if (notificationsError) {
+    throw new Error(
+      `Could not load notifications: ${notificationsError.message}`,
+    );
+  }
 
   return (
     <AppLayout>
