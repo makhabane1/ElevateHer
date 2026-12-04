@@ -61,6 +61,8 @@ export async function getCurrentProfile() {
     role: UserRole;
     full_name: string;
     avatar_url: string | null;
+    country: string | null;
+    location: string | null;
     onboarding_completed: boolean;
     email: string;
   } | null;

@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   Clock3,
   FolderKanban,
+  Target,
+  Lightbulb,
 } from "lucide-react";
 import { format, eachDayOfInterval, subDays } from "date-fns";
 
@@ -40,10 +42,12 @@ export default async function DashboardPage() {
     savedRes,
     portfolioRes,
     applicationsRes,
+    coursesRes,
+    opportunitiesRes,
   ] = await Promise.all([
     supabase
       .from("learner_preferences")
-      .select("*, pathway:career_pathways(id, title, tagline)")
+      .select("*, pathway:career_pathways(id, title, tagline, category)")
       .eq("user_id", uid)
       .maybeSingle(),
     supabase
@@ -90,6 +94,19 @@ export default async function DashboardPage() {
       .from("job_applications")
       .select("id", { count: "exact", head: true })
       .eq("user_id", uid),
+    supabase
+      .from("courses")
+      .select("id, slug, title, description, category, level, estimated_hours")
+      .eq("is_published", true)
+      .order("title"),
+    supabase
+      .from("opportunities")
+      .select(
+        "id, title, organisation, opportunity_type, country, experience_level, technology_category, closing_date",
+      )
+      .eq("is_published", true)
+      .order("published_at", { ascending: false })
+      .limit(30),
   ]);
 
   const prefs = prefsRes.data;
@@ -218,13 +235,123 @@ export default async function DashboardPage() {
   ];
   const portfolioCount = portfolioRes.count ?? 0;
   const applicationCount = applicationsRes.count ?? 0;
+  const enrolledCourseIds = new Set(enrolments.map((e) => e.course_id));
+  const pathway = Array.isArray(prefs?.pathway)
+    ? prefs.pathway[0]
+    : prefs?.pathway;
+  const goalTerms = [
+    pathway?.title,
+    pathway?.category,
+    prefs?.career_goals,
+    ...(prefs?.interests ?? []),
+    ...(prefs?.skills ?? []),
+  ]
+    .flatMap((value) => (value ?? "").toLowerCase().split(/[^a-z0-9]+/))
+    .filter((term) => term.length > 2);
+  const recommendedCourse = (coursesRes.data ?? [])
+    .filter((course) => !enrolledCourseIds.has(course.id))
+    .map((course) => {
+      const searchable =
+        `${course.title} ${course.category} ${course.description}`.toLowerCase();
+      const score = goalTerms.reduce(
+        (total, term) => total + (searchable.includes(term) ? 1 : 0),
+        0,
+      );
+      return { course, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)[0]?.course;
+  const matchedOpportunities = (opportunitiesRes.data ?? [])
+    .map((opportunity) => {
+      const searchable =
+        `${opportunity.title} ${opportunity.opportunity_type} ${opportunity.technology_category ?? ""} ${opportunity.experience_level ?? ""}`.toLowerCase();
+      const score =
+        goalTerms.reduce(
+          (total, term) => total + (searchable.includes(term) ? 1 : 0),
+          0,
+        ) +
+        (profile.country &&
+        opportunity.country?.toLowerCase() === profile.country.toLowerCase()
+          ? 1
+          : 0);
+      return { opportunity, score };
+    })
+    .filter(
+      ({ opportunity, score }) =>
+        score > 0 &&
+        (!opportunity.closing_date ||
+          opportunity.closing_date >= format(new Date(), "yyyy-MM-dd")),
+    )
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ opportunity }) => opportunity);
+  const opportunityReady = completed.length > 0 && portfolioCount > 0;
+  const recommendation = !pathway
+    ? {
+        eyebrow: "Start with your direction",
+        title: "Choose a career pathway",
+        detail:
+          "Pick a path that fits your interests. We’ll use it to surface more relevant learning and opportunities.",
+        href: "/pathways",
+        action: "Explore pathways",
+        icon: <Compass className="h-5 w-5" />,
+      }
+    : inProgress[0]?.course
+      ? {
+          eyebrow: "Keep building your skills",
+          title: `Continue ${inProgress[0].course.title}`,
+          detail: `${done.get(inProgress[0].course_id) ?? 0} of ${totals.get(inProgress[0].course_id) ?? 0} lessons completed${prefs?.career_goals ? ` · working toward: ${prefs.career_goals}` : ""}`,
+          href: inProgress[0].course.slug
+            ? `/learning/${inProgress[0].course.slug}`
+            : "/learning",
+          action: "Continue course",
+          icon: <BookOpen className="h-5 w-5" />,
+        }
+      : completed.length > 0 && portfolioCount === 0
+        ? {
+            eyebrow: "Turn learning into proof",
+            title: "Build your first portfolio project",
+            detail: `You’ve completed ${completed.length} course${completed.length === 1 ? "" : "s"}. A small project helps show what you can do${pathway?.title ? ` in ${pathway.title}` : ""}.`,
+            href: "/portfolio",
+            action: "Create a project",
+            icon: <FolderKanban className="h-5 w-5" />,
+          }
+        : opportunityReady
+          ? {
+              eyebrow: "Put yourself out there",
+              title: "Explore opportunities that fit your path",
+              detail: `You’ve got learning and project work to show. Browse roles related to ${pathway?.title ?? "your interests"} and track the ones you apply for.`,
+              href: pathway?.title
+                ? `/opportunities?q=${encodeURIComponent(pathway.title)}`
+                : "/opportunities",
+              action: "Browse opportunities",
+              icon: <BriefcaseBusiness className="h-5 w-5" />,
+            }
+          : recommendedCourse
+            ? {
+                eyebrow: "Picked for your pathway",
+                title: recommendedCourse.title,
+                detail: `${recommendedCourse.category} · ${recommendedCourse.level}${recommendedCourse.estimated_hours ? ` · about ${recommendedCourse.estimated_hours} hours` : ""}${prefs?.career_goals ? ` · goal: ${prefs.career_goals}` : ""}`,
+                href: `/learning/${recommendedCourse.slug}`,
+                action: "Start this course",
+                icon: <BookOpen className="h-5 w-5" />,
+              }
+            : {
+                eyebrow: "Your next step",
+                title: "Add a project to your portfolio",
+                detail:
+                  "Capture something you’ve made, even if it’s a small practice project. You can keep learning and exploring roles at your own pace.",
+                href: "/portfolio",
+                action: "Open your portfolio",
+                icon: <FolderKanban className="h-5 w-5" />,
+              };
   const journeySteps = [
     {
       title: "Choose your direction",
-      detail: prefs?.pathway?.title ?? "Pick a pathway that sparks curiosity.",
+      detail: pathway?.title ?? "Pick a pathway that sparks curiosity.",
       href: "/pathways",
       icon: <Compass className="h-5 w-5" />,
-      complete: Boolean(prefs?.pathway?.id),
+      complete: Boolean(pathway?.id),
     },
     {
       title: "Grow your skills",
@@ -267,6 +394,92 @@ export default async function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-7 pb-10">
+        <section className="grid gap-5 rounded-[1.7rem] border-brand/15 bg-gradient-to-br from-brand-light/70 via-white to-pink-baby/50 p-5 shadow-sm sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(250px,.75fr)] lg:items-center">
+          <div>
+            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-deep">
+              <Lightbulb className="h-4 w-4" /> {recommendation.eyebrow}
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-plum">
+              {recommendation.title}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-body">
+              {recommendation.detail}
+            </p>
+            {prefs?.career_goals && (
+              <p className="mt-3 inline-flex items-start gap-2 rounded-xl bg-white/80 px-3 py-2 text-xs text-plum">
+                <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                <span>
+                  <strong>Your goal:</strong> {prefs.career_goals}
+                </span>
+              </p>
+            )}
+            <Link
+              href={recommendation.href}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-deep"
+            >
+              {recommendation.action} <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="rounded-2xl border-white bg-white/75 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-body">
+                  Opportunity readiness
+                </p>
+                <p
+                  className={`mt-1 text-sm font-semibold ${opportunityReady ? "text-emerald-700" : "text-plum"}`}
+                >
+                  {opportunityReady
+                    ? "Learning + project evidence"
+                    : `${completed.length}/1 courses · ${portfolioCount}/1 projects`}
+                </p>
+              </div>
+              <span
+                className={`grid h-10 w-10 place-items-center rounded-xl ${opportunityReady ? "bg-emerald-50 text-emerald-700" : "bg-warm text-brand"}`}
+              >
+                {opportunityReady ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : (
+                  <Target className="h-5 w-5" />
+                )}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-body">
+              {opportunityReady
+                ? "You can explore roles now. There’s no need to wait to apply."
+                : "A course and a portfolio project can help you tell your story. You can explore opportunities whenever you’re ready."}
+            </p>
+            {matchedOpportunities.length > 0 ? (
+              <ul className="mt-3 space-y-2 border-t border-line pt-3">
+                {matchedOpportunities.map((opportunity) => (
+                  <li key={opportunity.id} className="text-xs">
+                    <Link
+                      href={`/opportunities?q=${encodeURIComponent(opportunity.title)}`}
+                      className="font-semibold text-plum hover:text-brand"
+                    >
+                      {opportunity.title}
+                    </Link>
+                    <span className="text-body">
+                      {" "}
+                      · {opportunity.organisation}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 border-t border-line pt-3 text-xs text-body">
+                No current matches surfaced. Check the full opportunities list
+                for new listings.
+              </p>
+            )}
+            <Link
+              href="/opportunities"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+            >
+              Explore all opportunities <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </section>
         <section
           className="relative isolate overflow-hidden rounded-[2rem] px-6 py-7 text-white shadow-[0_24px_70px_-30px_rgba(74,38,128,0.65)] sm:px-9 sm:py-9 lg:px-11 lg:py-10"
           style={{
@@ -296,8 +509,8 @@ export default async function DashboardPage() {
                 <span className="block text-pink-200">{firstName}.</span>
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-6 text-white/80 sm:text-base">
-                {prefs?.pathway?.title
-                  ? `You’re building toward ${prefs.pathway.title}. Every lesson, project, and conversation moves you forward.`
+                {pathway?.title
+                  ? `You’re building toward ${pathway.title}. ${prefs?.career_goals ? `Your goal: ${prefs.career_goals}. ` : ""}Every lesson, project, and conversation moves you forward.`
                   : "Your next chapter in tech starts with one small step. Pick a pathway and make it your own."}
               </p>
               {prefs?.pathway?.title && (
